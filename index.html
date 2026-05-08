@@ -1,0 +1,2346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Random Student Quiz System</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== ROOT VARIABLES ===== */
+:root {
+  --neon-cyan: #00f5ff;
+  --neon-blue: #0080ff;
+  --neon-purple: #a000ff;
+  --neon-green: #00ff88;
+  --neon-orange: #ff6600;
+  --neon-red: #ff0044;
+  --neon-yellow: #ffee00;
+  --dark-bg: #050a1a;
+  --panel-bg: rgba(0,20,60,0.85);
+  --panel-border: rgba(0,245,255,0.3);
+  --glass: rgba(0,40,100,0.4);
+  --text-primary: #e0f4ff;
+  --text-secondary: #80b4d0;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Exo 2', sans-serif;
+  background: var(--dark-bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* ===== STARFIELD BACKGROUND ===== */
+#starfield {
+  position: fixed; inset:0; z-index:0; pointer-events:none;
+}
+
+/* ===== PARTICLE CANVAS ===== */
+#particles {
+  position: fixed; inset:0; z-index:1; pointer-events:none;
+}
+
+/* ===== MAIN APP ===== */
+#app { position: relative; z-index:10; min-height:100vh; }
+
+/* ===== SCREENS ===== */
+.screen { display:none; min-height:100vh; }
+.screen.active { display:flex; flex-direction:column; }
+
+/* ===== HEADER ===== */
+.app-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 1rem 2rem;
+  border-bottom: 1px solid var(--panel-border);
+  background: rgba(0,10,30,0.7);
+  backdrop-filter: blur(10px);
+}
+.logo {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 20px var(--neon-cyan);
+  letter-spacing: 2px;
+}
+.logo span { color: var(--neon-purple); }
+.header-nav { display:flex; gap:0.75rem; }
+.nav-btn {
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--panel-border);
+  background: var(--glass);
+  color: var(--text-secondary);
+  font-family: 'Exo 2', sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s;
+  text-transform: uppercase;
+}
+.nav-btn:hover, .nav-btn.active {
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
+  background: rgba(0,245,255,0.1);
+  box-shadow: 0 0 10px rgba(0,245,255,0.3);
+}
+
+/* ===== PANEL ===== */
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  backdrop-filter: blur(15px);
+}
+
+/* ===== DASHBOARD SCREEN ===== */
+#dashboard {
+  padding: 2rem;
+  gap: 2rem;
+}
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  flex:1;
+}
+.dashboard-stat {
+  background: var(--glass);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  text-align: center;
+}
+.stat-number {
+  font-family: 'Orbitron', monospace;
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 20px var(--neon-cyan);
+}
+.stat-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-top: 0.5rem;
+}
+.big-btn {
+  padding: 1rem 2rem;
+  border: 2px solid var(--neon-cyan);
+  background: rgba(0,245,255,0.1);
+  color: var(--neon-cyan);
+  font-family: 'Orbitron', monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  cursor: pointer;
+  border-radius: 6px;
+  text-transform: uppercase;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.big-btn:hover {
+  background: rgba(0,245,255,0.2);
+  box-shadow: 0 0 30px rgba(0,245,255,0.5);
+  transform: translateY(-2px);
+}
+.big-btn.danger {
+  border-color: var(--neon-red);
+  color: var(--neon-red);
+  background: rgba(255,0,68,0.1);
+}
+.big-btn.danger:hover {
+  background: rgba(255,0,68,0.2);
+  box-shadow: 0 0 30px rgba(255,0,68,0.5);
+}
+.big-btn.success {
+  border-color: var(--neon-green);
+  color: var(--neon-green);
+  background: rgba(0,255,136,0.1);
+}
+.big-btn.success:hover {
+  background: rgba(0,255,136,0.2);
+  box-shadow: 0 0 30px rgba(0,255,136,0.5);
+}
+
+/* ===== QUESTION MANAGER ===== */
+#questions-screen {
+  padding: 2rem;
+  gap: 1.5rem;
+  overflow-y: auto;
+}
+.section-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.2rem;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 10px var(--neon-cyan);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--panel-border);
+  padding-bottom: 0.75rem;
+  margin-bottom: 1rem;
+}
+.form-group { margin-bottom: 1rem; }
+.form-group label {
+  display:block;
+  font-size:0.8rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 0.4rem;
+}
+.form-group input, .form-group textarea, .form-group select {
+  width:100%;
+  padding: 0.7rem 1rem;
+  background: rgba(0,20,60,0.8);
+  border: 1px solid var(--panel-border);
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-family: 'Exo 2', sans-serif;
+  font-size: 0.95rem;
+  transition: border-color 0.2s;
+}
+.form-group input:focus, .form-group textarea:focus {
+  outline: none;
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 10px rgba(0,245,255,0.2);
+}
+.choice-row {
+  display:flex; gap:0.5rem; align-items:center; margin-bottom:0.5rem;
+}
+.choice-letter {
+  width:32px; height:32px;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:50%;
+  font-family: 'Orbitron', monospace;
+  font-weight:700; font-size:0.85rem;
+  flex-shrink:0;
+}
+.choice-a { background: rgba(0,128,255,0.3); color:#80c8ff; border: 1px solid #0080ff; }
+.choice-b { background: rgba(0,255,136,0.3); color:#80ffcc; border: 1px solid #00ff88; }
+.choice-c { background: rgba(255,102,0,0.3); color:#ffbb80; border: 1px solid #ff6600; }
+.choice-d { background: rgba(160,0,255,0.3); color:#cc80ff; border: 1px solid #a000ff; }
+.choice-input { flex:1; }
+.correct-radio { display:flex; align-items:center; gap:0.4rem; cursor:pointer; }
+.correct-radio input { width:auto; }
+
+/* Question list */
+.question-list { display:flex; flex-direction:column; gap:0.75rem; }
+.question-item {
+  background: var(--glass);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+  display:flex; align-items:center; gap:1rem;
+  transition: border-color 0.2s;
+}
+.question-item:hover { border-color: var(--neon-cyan); }
+.q-num {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.2rem;
+  color: var(--neon-cyan);
+  min-width: 40px;
+}
+.q-text { flex:1; font-size:0.95rem; }
+.q-actions { display:flex; gap:0.5rem; }
+.icon-btn {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--panel-border);
+  background: var(--glass);
+  color: var(--text-secondary);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size:0.8rem;
+  transition: all 0.2s;
+}
+.icon-btn:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+.icon-btn.del:hover { border-color: var(--neon-red); color: var(--neon-red); }
+
+/* Import area */
+.import-zone {
+  border: 2px dashed var(--panel-border);
+  border-radius: 8px;
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.import-zone:hover, .import-zone.drag-over {
+  border-color: var(--neon-cyan);
+  background: rgba(0,245,255,0.05);
+}
+.import-icon { font-size:2rem; margin-bottom:0.75rem; opacity:0.5; }
+
+/* ===== QUIZ SCREEN ===== */
+#quiz-screen {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  position: relative;
+}
+.quiz-header {
+  position: absolute;
+  top: 0; left:0; right:0;
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 1rem 2rem;
+  background: rgba(0,10,30,0.8);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--panel-border);
+  z-index:50;
+}
+.quiz-progress {
+  font-family: 'Orbitron', monospace;
+  font-size:0.85rem;
+  color: var(--text-secondary);
+}
+.quiz-score {
+  font-family: 'Orbitron', monospace;
+  font-size:1rem;
+  color: var(--neon-yellow);
+  text-shadow: 0 0 10px var(--neon-yellow);
+}
+
+/* Question display */
+.question-display {
+  max-width:900px; width:100%;
+  text-align:center;
+  margin-top: 4rem;
+}
+.question-number-badge {
+  display:inline-block;
+  padding: 0.3rem 1rem;
+  border: 1px solid var(--neon-purple);
+  border-radius: 20px;
+  font-family: 'Orbitron', monospace;
+  font-size:0.8rem;
+  color: var(--neon-purple);
+  margin-bottom:1.5rem;
+  text-shadow: 0 0 10px var(--neon-purple);
+}
+.question-text {
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  font-weight: 600;
+  line-height:1.4;
+  color: var(--text-primary);
+  margin-bottom:2rem;
+  text-shadow: 0 2px 20px rgba(0,245,255,0.2);
+}
+
+/* Timer ring */
+.timer-ring-wrap {
+  position:relative;
+  width:100px; height:100px;
+  margin: 0 auto 1.5rem;
+}
+.timer-ring {
+  transform: rotate(-90deg);
+}
+.timer-ring-bg { fill:none; stroke: rgba(0,245,255,0.1); stroke-width:6; }
+.timer-ring-fill {
+  fill:none; stroke: var(--neon-cyan); stroke-width:6;
+  stroke-linecap: round;
+  stroke-dasharray: 283;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1s linear, stroke 0.5s;
+  filter: drop-shadow(0 0 6px var(--neon-cyan));
+}
+.timer-number {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  font-family: 'Orbitron', monospace;
+  font-size:1.8rem;
+  font-weight:900;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 15px var(--neon-cyan);
+}
+
+/* Choices */
+.choices-grid {
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:1rem;
+  max-width:800px; width:100%;
+  margin-top:1.5rem;
+}
+.choice-card {
+  padding: 1.25rem 1.5rem;
+  border: 2px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--panel-bg);
+  cursor:pointer;
+  display:flex; align-items:center; gap:1rem;
+  transition: all 0.3s;
+  animation: slideInChoice 0.4s ease backwards;
+  position:relative; overflow:hidden;
+}
+.choice-card:nth-child(1) { animation-delay:0s; border-color: rgba(0,128,255,0.4); }
+.choice-card:nth-child(2) { animation-delay:0.1s; border-color: rgba(0,255,136,0.4); }
+.choice-card:nth-child(3) { animation-delay:0.2s; border-color: rgba(255,102,0,0.4); }
+.choice-card:nth-child(4) { animation-delay:0.3s; border-color: rgba(160,0,255,0.4); }
+@keyframes slideInChoice {
+  from { opacity:0; transform:translateY(20px); }
+  to { opacity:1; transform:translateY(0); }
+}
+.choice-card:hover { transform:scale(1.03); }
+.choice-card:nth-child(1):hover { border-color:#0080ff; box-shadow:0 0 20px rgba(0,128,255,0.4); }
+.choice-card:nth-child(2):hover { border-color:#00ff88; box-shadow:0 0 20px rgba(0,255,136,0.4); }
+.choice-card:nth-child(3):hover { border-color:#ff6600; box-shadow:0 0 20px rgba(255,102,0,0.4); }
+.choice-card:nth-child(4):hover { border-color:#a000ff; box-shadow:0 0 20px rgba(160,0,255,0.4); }
+.choice-badge {
+  width:40px; height:40px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:50%;
+  font-family:'Orbitron',monospace; font-weight:900; font-size:0.9rem;
+}
+.choice-card:nth-child(1) .choice-badge { background:rgba(0,128,255,0.3); color:#80c8ff; border:1px solid #0080ff; }
+.choice-card:nth-child(2) .choice-badge { background:rgba(0,255,136,0.3); color:#80ffcc; border:1px solid #00ff88; }
+.choice-card:nth-child(3) .choice-badge { background:rgba(255,102,0,0.3); color:#ffbb80; border:1px solid #ff6600; }
+.choice-card:nth-child(4) .choice-badge { background:rgba(160,0,255,0.3); color:#cc80ff; border:1px solid #a000ff; }
+.choice-card-text { font-size:1rem; line-height:1.4; }
+.choice-card.correct {
+  border-color: var(--neon-green) !important;
+  background: rgba(0,255,136,0.15) !important;
+  box-shadow: 0 0 30px rgba(0,255,136,0.5) !important;
+}
+.choice-card.wrong {
+  border-color: var(--neon-red) !important;
+  background: rgba(255,0,68,0.15) !important;
+  box-shadow: 0 0 30px rgba(255,0,68,0.3) !important;
+  opacity:0.6;
+}
+.choice-card.disabled { pointer-events:none; }
+
+/* Phase message */
+.phase-message {
+  font-family:'Orbitron',monospace;
+  font-size:1.1rem;
+  color: var(--text-secondary);
+  text-align:center;
+  margin-top:1rem;
+  letter-spacing:2px;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100%{opacity:1;} 50%{opacity:0.5;}
+}
+
+/* ===== CAMERA / SCAN OVERLAY ===== */
+#scan-overlay {
+  position:fixed; inset:0; z-index:100;
+  background: rgba(0,5,15,0.95);
+  display:none;
+  flex-direction:column;
+  align-items:center; justify-content:center;
+  gap:1.5rem;
+}
+#scan-overlay.active { display:flex; }
+.scan-container {
+  position:relative;
+  width: min(500px, 90vw);
+  height: min(500px, 90vw);
+}
+#webcam {
+  width:100%; height:100%;
+  object-fit:cover;
+  border-radius:8px;
+  border: 2px solid var(--neon-cyan);
+  box-shadow: 0 0 30px rgba(0,245,255,0.3);
+}
+.scan-canvas {
+  position:absolute; inset:0;
+  border-radius:8px;
+  pointer-events:none;
+}
+.scan-title {
+  font-family:'Orbitron',monospace;
+  font-size:1.5rem;
+  color: var(--neon-cyan);
+  text-shadow:0 0 20px var(--neon-cyan);
+  letter-spacing:3px;
+  text-transform:uppercase;
+  text-align:center;
+}
+.scan-subtitle {
+  font-size:0.9rem;
+  color: var(--text-secondary);
+  letter-spacing:2px;
+  text-transform:uppercase;
+  text-align:center;
+}
+.scan-grid-lines {
+  position:absolute; inset:0;
+  pointer-events:none; border-radius:8px; overflow:hidden;
+}
+.target-box {
+  position:absolute;
+  border: 2px solid var(--neon-cyan);
+  border-radius:4px;
+  box-shadow: 0 0 10px var(--neon-cyan), inset 0 0 10px rgba(0,245,255,0.1);
+  transition: all 0.3s ease;
+}
+.target-locked {
+  border-color: var(--neon-green) !important;
+  box-shadow: 0 0 20px var(--neon-green), inset 0 0 20px rgba(0,255,136,0.2) !important;
+  animation: targetPulse 0.5s ease infinite alternate !important;
+}
+@keyframes targetPulse {
+  from { box-shadow:0 0 20px var(--neon-green); }
+  to { box-shadow:0 0 40px var(--neon-green), inset 0 0 30px rgba(0,255,136,0.3); }
+}
+.selected-banner {
+  background: rgba(0,255,136,0.1);
+  border: 2px solid var(--neon-green);
+  border-radius:8px;
+  padding:1rem 2rem;
+  text-align:center;
+  display:none;
+}
+.selected-banner.show { display:block; }
+.selected-name {
+  font-family:'Orbitron',monospace;
+  font-size:2rem;
+  font-weight:900;
+  color: var(--neon-green);
+  text-shadow:0 0 20px var(--neon-green);
+}
+.selected-label {
+  font-size:0.8rem;
+  color: var(--text-secondary);
+  text-transform:uppercase;
+  letter-spacing:3px;
+}
+
+/* ===== VOICE RECOGNITION ===== */
+#voice-overlay {
+  position:fixed; bottom:2rem; left:50%; transform:translateX(-50%);
+  z-index:200;
+  display:none;
+  flex-direction:column;
+  align-items:center; gap:0.75rem;
+}
+#voice-overlay.active { display:flex; }
+.mic-pulse {
+  width:80px; height:80px;
+  background: rgba(255,0,68,0.2);
+  border: 2px solid var(--neon-red);
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:2rem;
+  animation: micPulse 1s infinite;
+  cursor:pointer;
+}
+@keyframes micPulse {
+  0%,100%{ box-shadow:0 0 0 0 rgba(255,0,68,0.4); }
+  50%{ box-shadow:0 0 0 20px rgba(255,0,68,0); }
+}
+.voice-text {
+  font-family:'Orbitron',monospace;
+  font-size:0.8rem;
+  color: var(--neon-red);
+  text-shadow:0 0 10px var(--neon-red);
+  letter-spacing:2px;
+  text-transform:uppercase;
+  text-align:center;
+}
+.voice-heard {
+  font-size:1rem;
+  color: var(--neon-cyan);
+  text-align:center;
+  max-width:300px;
+  min-height:24px;
+}
+
+/* ===== RESULT OVERLAY ===== */
+#result-overlay {
+  position:fixed; inset:0; z-index:300;
+  display:none;
+  flex-direction:column;
+  align-items:center; justify-content:center;
+  gap:1.5rem;
+}
+#result-overlay.active { display:flex; }
+#result-overlay.correct-bg {
+  background: radial-gradient(ellipse at center, rgba(0,255,136,0.2) 0%, rgba(0,5,15,0.95) 70%);
+}
+#result-overlay.wrong-bg {
+  background: radial-gradient(ellipse at center, rgba(255,0,68,0.2) 0%, rgba(0,5,15,0.95) 70%);
+}
+.result-text {
+  font-family:'Orbitron',monospace;
+  font-size: clamp(3rem,10vw,6rem);
+  font-weight:900;
+  letter-spacing:4px;
+  text-transform:uppercase;
+}
+.result-correct { color: var(--neon-green); text-shadow:0 0 60px var(--neon-green), 0 0 120px rgba(0,255,136,0.5); }
+.result-wrong { color: var(--neon-red); text-shadow:0 0 60px var(--neon-red), 0 0 120px rgba(255,0,68,0.5); }
+.result-points {
+  font-family:'Orbitron',monospace;
+  font-size:1.5rem;
+  color: var(--neon-yellow);
+  text-shadow:0 0 20px var(--neon-yellow);
+}
+#confetti-canvas { position:fixed; inset:0; pointer-events:none; z-index:301; }
+
+/* ===== LEADERBOARD ===== */
+#leaderboard-screen {
+  padding: 2rem;
+  gap: 1.5rem;
+  overflow-y: auto;
+}
+.leaderboard-item {
+  display:flex; align-items:center; gap:1rem;
+  padding: 1rem 1.5rem;
+  background: var(--glass);
+  border: 1px solid var(--panel-border);
+  border-radius:6px;
+  transition: all 0.3s;
+}
+.leaderboard-item:first-child {
+  border-color: var(--neon-yellow);
+  box-shadow: 0 0 20px rgba(255,238,0,0.2);
+}
+.leaderboard-item:nth-child(2) {
+  border-color: rgba(200,200,200,0.4);
+}
+.leaderboard-item:nth-child(3) {
+  border-color: rgba(205,127,50,0.4);
+}
+.lb-rank {
+  font-family:'Orbitron',monospace;
+  font-size:1.3rem;
+  font-weight:900;
+  min-width:40px;
+}
+.lb-rank-1 { color: var(--neon-yellow); text-shadow:0 0 10px var(--neon-yellow); }
+.lb-rank-2 { color:#ccc; }
+.lb-rank-3 { color:#cd7f32; }
+.lb-name { flex:1; font-size:1.1rem; font-weight:600; }
+.lb-score {
+  font-family:'Orbitron',monospace;
+  font-size:1.2rem;
+  color: var(--neon-cyan);
+}
+.lb-streak {
+  font-size:0.8rem;
+  color: var(--neon-orange);
+}
+
+/* ===== SCANNER LINES ANIMATION ===== */
+@keyframes scanLine {
+  from { top:-2px; }
+  to { top:calc(100% + 2px); }
+}
+
+/* ===== FLOATING ELEMENTS ===== */
+.floating-hex {
+  position:fixed;
+  pointer-events:none;
+  font-family:'Orbitron',monospace;
+  font-size:0.6rem;
+  color: rgba(0,245,255,0.1);
+  animation: floatHex linear infinite;
+}
+@keyframes floatHex {
+  from { transform:translateY(100vh) rotate(0deg); opacity:0; }
+  10% { opacity:1; }
+  90% { opacity:1; }
+  to { transform:translateY(-20vh) rotate(360deg); opacity:0; }
+}
+
+/* ===== SCANNING STATUS ===== */
+.scan-status {
+  font-family:'Orbitron',monospace;
+  font-size:0.75rem;
+  color: var(--neon-cyan);
+  letter-spacing:2px;
+  text-transform:uppercase;
+  text-align:center;
+  animation: statusBlink 1s infinite;
+}
+@keyframes statusBlink { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:640px) {
+  .choices-grid { grid-template-columns:1fr; }
+  .dashboard-grid { grid-template-columns:1fr; }
+  .app-header { flex-direction:column; gap:0.75rem; }
+  .question-text { font-size:1.2rem; }
+}
+
+/* ===== IMPORT MODAL ===== */
+.modal-overlay {
+  position:fixed; inset:0; z-index:500;
+  background: rgba(0,5,15,0.95);
+  display:none; align-items:center; justify-content:center;
+}
+.modal-overlay.active { display:flex; }
+.modal {
+  background: var(--panel-bg);
+  border: 1px solid var(--neon-cyan);
+  border-radius:12px;
+  padding: 2rem;
+  max-width:600px; width:90%;
+  max-height:80vh; overflow-y:auto;
+  box-shadow: 0 0 40px rgba(0,245,255,0.2);
+}
+.modal-title {
+  font-family:'Orbitron',monospace;
+  font-size:1.1rem;
+  color: var(--neon-cyan);
+  margin-bottom:1.5rem;
+  letter-spacing:2px;
+}
+.tabs { display:flex; gap:0.5rem; margin-bottom:1.5rem; }
+.tab {
+  padding:0.5rem 1rem;
+  border:1px solid var(--panel-border);
+  background:transparent;
+  color:var(--text-secondary);
+  cursor:pointer; border-radius:4px; font-size:0.8rem;
+  transition:all 0.2s;
+}
+.tab.active { border-color:var(--neon-cyan); color:var(--neon-cyan); background:rgba(0,245,255,0.1); }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+/* ===== MISC ===== */
+.flex-row { display:flex; gap:1rem; flex-wrap:wrap; }
+.flex-1 { flex:1; min-width:200px; }
+.mt-1 { margin-top:1rem; }
+.mt-2 { margin-top:1.5rem; }
+.text-center { text-align:center; }
+.text-muted { color: var(--text-secondary); font-size:0.9rem; }
+.divider { border:none; border-top:1px solid var(--panel-border); margin:1.5rem 0; }
+.badge {
+  display:inline-block; padding:0.2rem 0.7rem;
+  border-radius:20px; font-size:0.75rem;
+  font-family:'Orbitron',monospace; letter-spacing:1px;
+}
+.badge-cyan { background:rgba(0,245,255,0.1); color:var(--neon-cyan); border:1px solid rgba(0,245,255,0.3); }
+.badge-green { background:rgba(0,255,136,0.1); color:var(--neon-green); border:1px solid rgba(0,255,136,0.3); }
+.badge-red { background:rgba(255,0,68,0.1); color:var(--neon-red); border:1px solid rgba(255,0,68,0.3); }
+
+.empty-state {
+  text-align:center; padding:3rem;
+  color: var(--text-secondary);
+  font-size:0.9rem; letter-spacing:1px;
+}
+
+/* ===== KEYBOARD SHORTCUTS HINT ===== */
+.shortcut-bar {
+  position:fixed; bottom:1rem; right:1rem; z-index:90;
+  display:flex; gap:0.5rem;
+  font-size:0.7rem; color: rgba(0,245,255,0.3);
+  letter-spacing:1px;
+}
+kbd {
+  display:inline-block;
+  padding:0.2rem 0.4rem;
+  border:1px solid rgba(0,245,255,0.2);
+  border-radius:3px;
+  background:rgba(0,20,60,0.5);
+  font-family:'Orbitron',monospace;
+  font-size:0.65rem;
+}
+</style>
+</head>
+<body>
+
+<!-- Background layers -->
+<canvas id="starfield"></canvas>
+<canvas id="particles"></canvas>
+<canvas id="confetti-canvas"></canvas>
+
+<!-- Main App -->
+<div id="app">
+
+<!-- ===== PERMISSION SCREEN ===== -->
+<div id="permission-screen" style="
+  display:flex; position:fixed; inset:0; z-index:9999;
+  background:radial-gradient(ellipse at 50% 40%, rgba(0,30,80,0.98) 0%, rgba(5,10,26,1) 100%);
+  flex-direction:column; align-items:center; justify-content:center; gap:2rem;
+  padding:2rem; text-align:center;
+">
+  <div style="font-family:'Orbitron',monospace;font-size:clamp(1.2rem,4vw,2rem);font-weight:900;color:#00f5ff;text-shadow:0 0 30px #00f5ff;letter-spacing:4px;">
+    SMARTQUIZ AI
+  </div>
+  <div style="font-size:0.85rem;color:#80b4d0;letter-spacing:3px;text-transform:uppercase;margin-top:-1rem;">
+    Classroom Engagement System
+  </div>
+
+  <div style="background:rgba(0,20,60,0.8);border:1px solid rgba(0,245,255,0.3);border-radius:12px;padding:2rem 2.5rem;max-width:480px;width:100%;">
+    <div style="font-family:'Orbitron',monospace;font-size:0.95rem;color:#00f5ff;margin-bottom:1.25rem;letter-spacing:2px;">
+      PERMISSION REQUEST
+    </div>
+    <div style="font-size:0.9rem;color:#a0c8e0;line-height:1.7;margin-bottom:2rem;">
+      This app uses your <strong style="color:#00f5ff;">camera</strong> to scan and randomly select students, and your <strong style="color:#00f5ff;">microphone</strong> to accept spoken answers. These permissions are used for the entire session.
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:0.85rem;margin-bottom:2rem;">
+      <div style="display:flex;align-items:center;gap:1rem;padding:0.85rem 1rem;background:rgba(0,245,255,0.06);border:1px solid rgba(0,245,255,0.2);border-radius:8px;">
+        <span style="font-size:1.5rem;" id="perm-cam-icon">📷</span>
+        <div style="text-align:left;">
+          <div style="font-weight:600;font-size:0.9rem;" id="perm-cam-label">Camera — Required for student scanning</div>
+          <div style="font-size:0.75rem;color:#80b4d0;">Face detection &amp; random selection overlay</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:1rem;padding:0.85rem 1rem;background:rgba(0,245,255,0.06);border:1px solid rgba(0,245,255,0.2);border-radius:8px;">
+        <span style="font-size:1.5rem;" id="perm-mic-icon">🎤</span>
+        <div style="text-align:left;">
+          <div style="font-weight:600;font-size:0.9rem;" id="perm-mic-label">Microphone — Required for voice answers</div>
+          <div style="font-size:0.75rem;color:#80b4d0;">Spoken A/B/C/D or full answer detection</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="perm-status" style="font-size:0.8rem;color:#80b4d0;margin-bottom:1.25rem;min-height:1.2em;letter-spacing:1px;"></div>
+
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+      <button id="perm-allow-btn" onclick="requestPermissions()" style="
+        padding:0.8rem 2rem;border:2px solid #00f5ff;background:rgba(0,245,255,0.12);
+        color:#00f5ff;font-family:'Orbitron',monospace;font-size:0.9rem;font-weight:700;
+        letter-spacing:2px;cursor:pointer;border-radius:6px;transition:all 0.3s;
+      " onmouseover="this.style.background='rgba(0,245,255,0.22)'" onmouseout="this.style.background='rgba(0,245,255,0.12)'">
+        ✅ ALLOW
+      </button>
+      <button onclick="denyPermissions()" style="
+        padding:0.8rem 2rem;border:1px solid rgba(255,255,255,0.15);background:transparent;
+        color:#80b4d0;font-family:'Orbitron',monospace;font-size:0.9rem;
+        letter-spacing:2px;cursor:pointer;border-radius:6px;transition:all 0.3s;
+      " onmouseover="this.style.borderColor='rgba(255,255,255,0.35)'" onmouseout="this.style.borderColor='rgba(255,255,255,0.15)'">
+        DENY
+      </button>
+    </div>
+  </div>
+
+  <div style="font-size:0.72rem;color:rgba(128,180,208,0.45);max-width:380px;line-height:1.6;">
+    Your camera and microphone are used locally in your browser only. No video or audio is transmitted or stored.
+  </div>
+</div>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="logo">SMART<span>QUIZ</span> AI</div>
+    <nav class="header-nav">
+      <button class="nav-btn active" id="nav-dashboard" onclick="showScreen('dashboard')">Dashboard</button>
+      <button class="nav-btn" id="nav-questions" onclick="showScreen('questions-screen')">Questions</button>
+      <button class="nav-btn" id="nav-leaderboard" onclick="showScreen('leaderboard-screen')">Scoreboard</button>
+      <button class="nav-btn" id="nav-settings" onclick="showScreen('settings-screen')">Settings</button>
+    </nav>
+  </header>
+
+  <!-- ===== DASHBOARD ===== -->
+  <div id="dashboard" class="screen active" style="padding:2rem;gap:2rem;">
+    <div style="text-align:center;padding:2rem 0 1rem;">
+      <div style="font-family:'Orbitron',monospace;font-size:clamp(1.5rem,4vw,2.5rem);font-weight:900;color:var(--neon-cyan);text-shadow:0 0 30px var(--neon-cyan),0 0 60px rgba(0,245,255,0.3);letter-spacing:4px;margin-bottom:0.5rem;">
+        SMART RANDOM STUDENT QUIZ
+      </div>
+      <div style="color:var(--text-secondary);font-size:0.9rem;letter-spacing:3px;text-transform:uppercase;">
+        AI-Powered Classroom Engagement System
+      </div>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="dashboard-stat">
+        <div class="stat-number" id="stat-questions">0</div>
+        <div class="stat-label">Questions Loaded</div>
+      </div>
+      <div class="dashboard-stat">
+        <div class="stat-number" id="stat-students">0</div>
+        <div class="stat-label">Students Tracked</div>
+      </div>
+      <div class="dashboard-stat">
+        <div class="stat-number" id="stat-correct">0</div>
+        <div class="stat-label">Correct Answers</div>
+      </div>
+      <div class="dashboard-stat">
+        <div class="stat-number" id="stat-rounds">0</div>
+        <div class="stat-label">Rounds Played</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;">
+      <button class="big-btn success" onclick="startQuiz()">▶ START QUIZ</button>
+      <button class="big-btn" onclick="showScreen('questions-screen')">✦ MANAGE QUESTIONS</button>
+      <button class="big-btn danger" onclick="resetAll()">↺ RESET ALL</button>
+    </div>
+
+    <div class="panel" style="max-width:600px;margin:0 auto;width:100%;">
+      <div class="section-title">Quick Add Students</div>
+      <div class="form-group">
+        <label>Student Names (comma separated)</label>
+        <input type="text" id="student-names-input" placeholder="Alice, Bob, Charlie, Diana..." />
+      </div>
+      <button class="big-btn" style="font-size:0.85rem;padding:0.6rem 1.5rem;" onclick="addStudents()">ADD STUDENTS</button>
+      <div id="student-tags" style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:1rem;"></div>
+    </div>
+  </div>
+
+  <!-- ===== QUESTIONS SCREEN ===== -->
+  <div id="questions-screen" class="screen" style="padding:2rem;gap:1.5rem;overflow-y:auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+      <div class="section-title" style="margin:0;border:none;padding:0;">Question Bank</div>
+      <div style="display:flex;gap:0.75rem;">
+        <button class="big-btn" style="font-size:0.8rem;padding:0.5rem 1.2rem;" onclick="openImportModal()">⬆ IMPORT</button>
+        <button class="big-btn success" style="font-size:0.8rem;padding:0.5rem 1.2rem;" onclick="openAddQuestionModal()">+ NEW QUESTION</button>
+      </div>
+    </div>
+
+    <div id="question-list-container">
+      <div class="empty-state" id="empty-questions">
+        <div style="font-size:2rem;margin-bottom:1rem;opacity:0.3;">📋</div>
+        <div>No questions yet.</div>
+        <div style="margin-top:0.5rem;">Add manually or import from a file.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== QUIZ SCREEN ===== -->
+  <div id="quiz-screen" class="screen">
+    <div class="quiz-header">
+      <div class="quiz-progress" id="quiz-progress">Question 1 / 1</div>
+      <div style="display:flex;align-items:center;gap:1rem;">
+        <div id="current-student-badge" style="font-size:0.8rem;color:var(--neon-purple);font-family:'Orbitron',monospace;"></div>
+        <div class="quiz-score">SCORE: <span id="quiz-score-val">0</span></div>
+      </div>
+      <button class="icon-btn" onclick="endQuiz()">✕ END QUIZ</button>
+    </div>
+
+    <div class="question-display">
+      <div class="question-number-badge" id="q-badge">QUESTION 1</div>
+      <div class="question-text" id="q-text">Loading question...</div>
+      <div class="timer-ring-wrap">
+        <svg class="timer-ring" width="100" height="100" viewBox="0 0 100 100">
+          <circle class="timer-ring-bg" cx="50" cy="50" r="45"/>
+          <circle class="timer-ring-fill" id="timer-ring" cx="50" cy="50" r="45"/>
+        </svg>
+        <div class="timer-number" id="timer-num">10</div>
+      </div>
+      <div class="phase-message" id="phase-msg">Preparing question...</div>
+    </div>
+
+    <div class="choices-grid" id="choices-grid" style="display:none;"></div>
+  </div>
+
+  <!-- ===== LEADERBOARD ===== -->
+  <div id="leaderboard-screen" class="screen" style="padding:2rem;gap:1.5rem;overflow-y:auto;">
+    <div class="section-title">Live Scoreboard</div>
+    <div id="leaderboard-list">
+      <div class="empty-state">No scores yet. Play a quiz to see results!</div>
+    </div>
+    <button class="big-btn danger" style="align-self:flex-start;" onclick="clearScores()">CLEAR SCORES</button>
+  </div>
+
+  <!-- ===== SETTINGS ===== -->
+  <div id="settings-screen" class="screen" style="padding:2rem;gap:1.5rem;overflow-y:auto;">
+    <div class="section-title">Settings</div>
+    <div class="panel" style="max-width:600px;">
+      <div class="form-group">
+        <label>Question Reveal Time (seconds)</label>
+        <input type="number" id="setting-q-time" value="10" min="3" max="60"/>
+      </div>
+      <div class="form-group">
+        <label>Answer Time (seconds)</label>
+        <input type="number" id="setting-a-time" value="15" min="5" max="60"/>
+      </div>
+      <div class="form-group">
+        <label>Points per Correct Answer</label>
+        <input type="number" id="setting-points" value="100" min="10" max="1000"/>
+      </div>
+      <div class="form-group">
+        <label>Enable Voice Recognition</label>
+        <select id="setting-voice">
+          <option value="1">Yes - Listen for A/B/C/D or answer text</option>
+          <option value="0">No - Click only</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Enable Camera Scanning</label>
+        <select id="setting-camera">
+          <option value="1">Yes - Use webcam</option>
+          <option value="0">No - Simulate random selection</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Quiz Mode</label>
+        <select id="setting-mode">
+          <option value="sequential">Sequential</option>
+          <option value="random">Random Order</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end #app -->
+
+<!-- ===== SCAN OVERLAY ===== -->
+<div id="scan-overlay">
+  <div class="scan-title" id="scan-title">🔍 SCANNING CLASSROOM...</div>
+  <div class="scan-subtitle" id="scan-sub">Activating AI Target Selection</div>
+  <div class="scan-container">
+    <video id="webcam" autoplay muted playsinline></video>
+    <canvas id="scan-canvas" class="scan-canvas"></canvas>
+    <div id="target-box" class="target-box" style="width:120px;height:120px;display:none;"></div>
+  </div>
+  <div class="scan-status" id="scan-status">INITIALIZING SCAN...</div>
+  <div class="selected-banner" id="selected-banner">
+    <div class="selected-label">SELECTED STUDENT</div>
+    <div class="selected-name" id="selected-name">—</div>
+  </div>
+  <button class="big-btn" id="scan-continue-btn" style="display:none;" onclick="closeScanOverlay()">
+    CONTINUE TO ANSWER ▶
+  </button>
+</div>
+
+<!-- ===== VOICE OVERLAY ===== -->
+<div id="voice-overlay">
+  <div class="voice-heard" id="voice-heard">Listening...</div>
+  <div class="mic-pulse" id="mic-btn" onclick="toggleVoice()">🎤</div>
+  <div class="voice-text">SPEAK YOUR ANSWER (A, B, C, or D)</div>
+</div>
+
+<!-- ===== RESULT OVERLAY ===== -->
+<div id="result-overlay">
+  <div class="result-text" id="result-text">CORRECT!</div>
+  <div class="result-points" id="result-points">+100 PTS</div>
+  <div id="result-detail" style="color:var(--text-secondary);font-size:0.9rem;text-align:center;max-width:400px;"></div>
+</div>
+
+<!-- ===== ADD QUESTION MODAL ===== -->
+<div id="add-q-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">ADD NEW QUESTION</div>
+    <div class="form-group">
+      <label>Question Text</label>
+      <textarea id="new-q-text" rows="3" placeholder="Enter your question here..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Answer Choices</label>
+      <div class="choice-row">
+        <div class="choice-letter choice-a">A</div>
+        <input type="text" class="choice-input" id="choice-a" placeholder="Choice A...">
+        <label class="correct-radio"><input type="radio" name="correct" value="0"> ✓</label>
+      </div>
+      <div class="choice-row">
+        <div class="choice-letter choice-b">B</div>
+        <input type="text" class="choice-input" id="choice-b" placeholder="Choice B...">
+        <label class="correct-radio"><input type="radio" name="correct" value="1"> ✓</label>
+      </div>
+      <div class="choice-row">
+        <div class="choice-letter choice-c">C</div>
+        <input type="text" class="choice-input" id="choice-c" placeholder="Choice C...">
+        <label class="correct-radio"><input type="radio" name="correct" value="2"> ✓</label>
+      </div>
+      <div class="choice-row">
+        <div class="choice-letter choice-d">D</div>
+        <input type="text" class="choice-input" id="choice-d" placeholder="Choice D...">
+        <label class="correct-radio"><input type="radio" name="correct" value="3"> ✓</label>
+      </div>
+    </div>
+    <div style="display:flex;gap:1rem;margin-top:1.5rem;justify-content:flex-end;">
+      <button class="icon-btn" onclick="closeAddQuestionModal()">CANCEL</button>
+      <button class="big-btn success" style="font-size:0.85rem;padding:0.6rem 1.5rem;" onclick="saveQuestion()">SAVE QUESTION</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== IMPORT MODAL ===== -->
+<div id="import-modal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-title">IMPORT QUESTIONS</div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchImportTab('paste')">Paste Text</button>
+      <button class="tab" onclick="switchImportTab('file')">Upload File</button>
+      <button class="tab" onclick="switchImportTab('sample')">Load Sample</button>
+    </div>
+    <div id="import-paste" class="tab-content active">
+      <div class="form-group">
+        <label>Paste questions in any format</label>
+        <textarea id="import-text" rows="10" placeholder="Paste questions here. Supported formats:&#10;&#10;1. What is the capital of France?&#10;A. London&#10;B. Paris&#10;C. Berlin&#10;D. Madrid&#10;Answer: B&#10;&#10;OR numbered like:&#10;1. Question text&#10;   a) Choice&#10;   b) Choice..."></textarea>
+      </div>
+      <button class="big-btn" style="font-size:0.85rem;padding:0.6rem 1.5rem;" onclick="parseImportText()">IMPORT & PARSE</button>
+    </div>
+    <div id="import-file" class="tab-content">
+      <div class="import-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="import-icon">📁</div>
+        <div style="font-size:1rem;margin-bottom:0.5rem;">Drop files here or click to browse</div>
+        <div style="font-size:0.8rem;color:var(--text-secondary);">Supports: TXT, CSV, DOCX, PDF (text)</div>
+      </div>
+      <input type="file" id="file-input" style="display:none" accept=".txt,.csv,.docx,.pdf" onchange="handleFileUpload(event)">
+    </div>
+    <div id="import-sample" class="tab-content">
+      <div class="text-muted" style="margin-bottom:1rem;">Load sample questions to get started quickly:</div>
+      <button class="big-btn" style="font-size:0.85rem;padding:0.6rem 1.5rem;margin-bottom:0.75rem;display:block;width:100%;" onclick="loadSampleScience()">🔬 Science Questions (10)</button>
+      <button class="big-btn" style="font-size:0.85rem;padding:0.6rem 1.5rem;margin-bottom:0.75rem;display:block;width:100%;" onclick="loadSampleHistory()">📜 History Questions (10)</button>
+      <button class="big-btn" style="font-size:0.85rem;padding:0.6rem 1.5rem;display:block;width:100%;" onclick="loadSampleMath()">🔢 Math Questions (10)</button>
+    </div>
+    <div id="import-preview" style="display:none;margin-top:1.5rem;">
+      <hr class="divider">
+      <div class="section-title">Preview (<span id="preview-count">0</span> questions found)</div>
+      <div id="preview-list" style="max-height:200px;overflow-y:auto;"></div>
+      <div style="display:flex;gap:1rem;margin-top:1rem;justify-content:flex-end;">
+        <button class="icon-btn" onclick="closeImportModal()">CANCEL</button>
+        <button class="big-btn success" style="font-size:0.85rem;padding:0.6rem 1.5rem;" onclick="confirmImport()">ADD TO QUESTION BANK</button>
+      </div>
+    </div>
+    <div style="margin-top:1rem;text-align:right;">
+      <button class="icon-btn" onclick="closeImportModal()">✕ CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- Keyboard shortcuts hint -->
+<div class="shortcut-bar" id="shortcuts">
+  <kbd>SPACE</kbd> Next &nbsp;&nbsp;
+  <kbd>R</kbd> Rescan &nbsp;&nbsp;
+  <kbd>ESC</kbd> Exit
+</div>
+
+<script>
+// ===================================================
+// STATE MANAGEMENT
+// ===================================================
+let state = {
+  questions: [],
+  students: [],
+  scores: {},
+  streaks: {},
+  participation: {},
+  currentQuiz: {
+    active: false,
+    qIndex: 0,
+    order: [],
+    score: 0,
+    currentStudent: null,
+    phase: 'idle', // idle | question | scanning | answering | result
+    timer: null,
+    timerVal: 0,
+    answeredThisRound: false,
+  },
+  settings: {
+    qTime: 10,
+    aTime: 15,
+    points: 100,
+    voice: true,
+    camera: true,
+    mode: 'sequential',
+  },
+  editingIdx: -1,
+  importBuffer: [],
+  recognition: null,
+  stream: null,
+  scanInterval: null,
+};
+
+// ===================================================
+// STARFIELD BACKGROUND
+// ===================================================
+(function initStarfield() {
+  const c = document.getElementById('starfield');
+  const ctx = c.getContext('2d');
+  let stars = [];
+  function resize() {
+    c.width = window.innerWidth; c.height = window.innerHeight;
+    stars = Array.from({length:200},()=>({
+      x: Math.random()*c.width, y: Math.random()*c.height,
+      r: Math.random()*1.5+0.2, s: Math.random()*0.3+0.1,
+      b: Math.random(),
+    }));
+  }
+  function draw() {
+    ctx.clearRect(0,0,c.width,c.height);
+    stars.forEach(s=>{
+      s.b += 0.01*s.s;
+      const a = 0.3+0.4*Math.abs(Math.sin(s.b));
+      ctx.beginPath();
+      ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle = `rgba(180,220,255,${a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  resize(); draw();
+  window.addEventListener('resize',resize);
+})();
+
+// ===================================================
+// FLOATING HEX ELEMENTS
+// ===================================================
+(function initHexFloaters() {
+  const chars='0123456789ABCDEF';
+  setInterval(()=>{
+    const el=document.createElement('div');
+    el.className='floating-hex';
+    el.textContent=Array.from({length:8},()=>chars[Math.floor(Math.random()*16)]).join('');
+    el.style.left=Math.random()*100+'vw';
+    el.style.animationDuration=(15+Math.random()*20)+'s';
+    el.style.fontSize=(0.5+Math.random()*0.4)+'rem';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),35000);
+  },800);
+})();
+
+// ===================================================
+// SCREEN NAVIGATION
+// ===================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const navMap = {'dashboard':'nav-dashboard','questions-screen':'nav-questions','leaderboard-screen':'nav-leaderboard','settings-screen':'nav-settings'};
+  if(navMap[id]) document.getElementById(navMap[id]).classList.add('active');
+  if(id==='leaderboard-screen') renderLeaderboard();
+  if(id==='questions-screen') renderQuestionList();
+}
+
+// ===================================================
+// STUDENT MANAGEMENT
+// ===================================================
+function addStudents() {
+  const val = document.getElementById('student-names-input').value.trim();
+  if(!val) return;
+  val.split(',').forEach(n=>{
+    const name=n.trim();
+    if(name && !state.students.includes(name)) {
+      state.students.push(name);
+      if(!state.scores[name]) state.scores[name]=0;
+      if(!state.streaks[name]) state.streaks[name]=0;
+      if(!state.participation[name]) state.participation[name]=0;
+    }
+  });
+  document.getElementById('student-names-input').value='';
+  renderStudentTags();
+  updateStats();
+}
+
+function renderStudentTags() {
+  const c=document.getElementById('student-tags');
+  c.innerHTML=state.students.map((s,i)=>`
+    <span style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.3rem 0.8rem;background:var(--glass);border:1px solid var(--panel-border);border-radius:20px;font-size:0.85rem;">
+      ${s}
+      <span onclick="removeStudent(${i})" style="cursor:pointer;color:var(--neon-red);font-size:0.8rem;margin-left:0.2rem;">✕</span>
+    </span>
+  `).join('');
+}
+function removeStudent(i) {
+  state.students.splice(i,1);
+  renderStudentTags();
+  updateStats();
+}
+
+// ===================================================
+// QUESTION MANAGEMENT
+// ===================================================
+function openAddQuestionModal(editIdx=-1) {
+  state.editingIdx=editIdx;
+  const modal=document.getElementById('add-q-modal');
+  document.getElementById('modal-title').textContent=editIdx>=0?'EDIT QUESTION':'ADD NEW QUESTION';
+  if(editIdx>=0) {
+    const q=state.questions[editIdx];
+    document.getElementById('new-q-text').value=q.text;
+    document.getElementById('choice-a').value=q.choices[0]||'';
+    document.getElementById('choice-b').value=q.choices[1]||'';
+    document.getElementById('choice-c').value=q.choices[2]||'';
+    document.getElementById('choice-d').value=q.choices[3]||'';
+    document.querySelectorAll('input[name="correct"]')[q.correct].checked=true;
+  } else {
+    document.getElementById('new-q-text').value='';
+    ['a','b','c','d'].forEach(l=>document.getElementById('choice-'+l).value='');
+    document.querySelectorAll('input[name="correct"]').forEach(r=>r.checked=false);
+  }
+  modal.classList.add('active');
+}
+function closeAddQuestionModal() {
+  document.getElementById('add-q-modal').classList.remove('active');
+}
+function saveQuestion() {
+  const text=document.getElementById('new-q-text').value.trim();
+  const choices=['a','b','c','d'].map(l=>document.getElementById('choice-'+l).value.trim());
+  const correctEl=document.querySelector('input[name="correct"]:checked');
+  if(!text){alert('Please enter a question.');return;}
+  if(choices.some(c=>!c)){alert('Please fill in all 4 choices.');return;}
+  if(!correctEl){alert('Please select the correct answer.');return;}
+  const q={text,choices,correct:parseInt(correctEl.value)};
+  if(state.editingIdx>=0) state.questions[state.editingIdx]=q;
+  else state.questions.push(q);
+  closeAddQuestionModal();
+  renderQuestionList();
+  updateStats();
+}
+function deleteQuestion(i) {
+  if(confirm('Delete this question?')) {
+    state.questions.splice(i,1);
+    renderQuestionList();
+    updateStats();
+  }
+}
+function renderQuestionList() {
+  const c=document.getElementById('question-list-container');
+  const empty=document.getElementById('empty-questions');
+  if(!state.questions.length){
+    c.innerHTML='<div class="empty-state" id="empty-questions"><div style="font-size:2rem;margin-bottom:1rem;opacity:0.3;">📋</div><div>No questions yet.</div><div style="margin-top:0.5rem;">Add manually or import from a file.</div></div>';
+    return;
+  }
+  c.innerHTML=`<div class="question-list">${state.questions.map((q,i)=>`
+    <div class="question-item">
+      <div class="q-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="q-text">
+        <div style="font-weight:600;margin-bottom:0.3rem;">${q.text}</div>
+        <div style="font-size:0.8rem;color:var(--text-secondary);">
+          ${q.choices.map((c,ci)=>`<span style="margin-right:0.75rem;">${['A','B','C','D'][ci]}. ${c}${ci===q.correct?' ✓':''}</span>`).join('')}
+        </div>
+      </div>
+      <div class="q-actions">
+        <button class="icon-btn" onclick="openAddQuestionModal(${i})">✎</button>
+        <button class="icon-btn del" onclick="deleteQuestion(${i})">🗑</button>
+      </div>
+    </div>
+  `).join('')}</div>`;
+}
+
+// ===================================================
+// IMPORT SYSTEM
+// ===================================================
+function openImportModal() {
+  document.getElementById('import-modal').classList.add('active');
+  document.getElementById('import-preview').style.display='none';
+  state.importBuffer=[];
+}
+function closeImportModal() {
+  document.getElementById('import-modal').classList.remove('active');
+}
+function switchImportTab(t) {
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById('import-'+t).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function parseQuestionText(raw) {
+  const questions=[];
+  const blocks=raw.split(/\n{2,}|(?=\d+[\.\)]\s)/);
+  for(let block of blocks) {
+    block=block.trim(); if(!block) continue;
+    const lines=block.split('\n').map(l=>l.trim()).filter(Boolean);
+    if(lines.length<2) continue;
+    let qText='', choices=[], correct=-1;
+    let i=0;
+    // Question line
+    const qMatch=lines[0].match(/^(\d+[\.\)]?\s*)?(.+)$/);
+    if(qMatch) { qText=qMatch[2].trim(); i=1; }
+    else continue;
+    // Choice lines
+    for(;i<lines.length;i++){
+      const line=lines[i];
+      const cMatch=line.match(/^([A-Da-d][\.\):\s]+)(.+)$/);
+      if(cMatch) choices.push(cMatch[2].trim());
+      else {
+        const ansMatch=line.match(/^(answer|ans|correct)[\s:\-]+([A-Da-d1-4])/i);
+        if(ansMatch) {
+          const ans=ansMatch[2].toLowerCase();
+          correct='abcd'.indexOf(ans)>=0?'abcd'.indexOf(ans):parseInt(ans)-1;
+        }
+      }
+    }
+    if(qText && choices.length===4) {
+      questions.push({text:qText, choices, correct:correct>=0?correct:0});
+    }
+  }
+  return questions;
+}
+
+function parseImportText() {
+  const raw=document.getElementById('import-text').value;
+  const parsed=parseQuestionText(raw);
+  showImportPreview(parsed);
+}
+
+function showImportPreview(parsed) {
+  state.importBuffer=parsed;
+  if(!parsed.length){alert('No questions detected. Check the format and try again.');return;}
+  document.getElementById('preview-count').textContent=parsed.length;
+  document.getElementById('preview-list').innerHTML=parsed.map((q,i)=>`
+    <div style="padding:0.5rem 0;border-bottom:1px solid var(--panel-border);">
+      <div style="font-size:0.85rem;font-weight:600;">${i+1}. ${q.text}</div>
+      <div style="font-size:0.75rem;color:var(--text-secondary);">${q.choices.map((c,ci)=>`${['A','B','C','D'][ci]}. ${c}${ci===q.correct?'✓':''}`).join(' | ')}</div>
+    </div>
+  `).join('');
+  document.getElementById('import-preview').style.display='block';
+}
+
+function confirmImport() {
+  state.questions.push(...state.importBuffer);
+  closeImportModal();
+  renderQuestionList();
+  updateStats();
+  showScreen('questions-screen');
+}
+
+function handleFileUpload(event) {
+  const file=event.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{ showImportPreview(parseQuestionText(e.target.result)); };
+  reader.readAsText(file);
+}
+
+// Drag & drop
+const dropZone=document.getElementById('drop-zone');
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag-over');});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop',e=>{
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  const file=e.dataTransfer.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>showImportPreview(parseQuestionText(ev.target.result));
+  reader.readAsText(file);
+});
+
+// Sample data
+function loadSampleScience() {
+  const questions=[
+    {text:'What planet is known as the Red Planet?',choices:['Venus','Mars','Jupiter','Saturn'],correct:1},
+    {text:'What is the chemical symbol for water?',choices:['WA','H2O','HO','W2O'],correct:1},
+    {text:'How many bones are in the adult human body?',choices:['186','196','206','216'],correct:2},
+    {text:'What is the speed of light in a vacuum?',choices:['299,792 km/s','199,792 km/s','399,792 km/s','499,792 km/s'],correct:0},
+    {text:'What gas do plants absorb during photosynthesis?',choices:['Oxygen','Nitrogen','Carbon Dioxide','Hydrogen'],correct:2},
+    {text:'What is the powerhouse of the cell?',choices:['Nucleus','Ribosome','Mitochondria','Golgi Body'],correct:2},
+    {text:'Which planet has the most moons?',choices:['Jupiter','Saturn','Uranus','Neptune'],correct:1},
+    {text:'What is the most abundant gas in Earth\'s atmosphere?',choices:['Oxygen','Argon','Carbon Dioxide','Nitrogen'],correct:3},
+    {text:'DNA stands for?',choices:['Deoxyribonucleic Acid','Diribonucleic Acid','Deoxyribose Nitrogen Acid','None of these'],correct:0},
+    {text:'What force keeps planets in orbit around the Sun?',choices:['Magnetic force','Centrifugal force','Gravity','Friction'],correct:2},
+  ];
+  showImportPreview(questions);
+  switchImportTab('sample'); // stay on sample
+  document.getElementById('import-preview').style.display='block';
+}
+function loadSampleHistory() {
+  const questions=[
+    {text:'In what year did World War II end?',choices:['1943','1944','1945','1946'],correct:2},
+    {text:'Who was the first President of the United States?',choices:['Thomas Jefferson','Abraham Lincoln','George Washington','John Adams'],correct:2},
+    {text:'The Great Wall of China was primarily built to protect against which group?',choices:['Romans','Mongols','Persians','Japanese'],correct:1},
+    {text:'In which year did the Berlin Wall fall?',choices:['1987','1988','1989','1990'],correct:2},
+    {text:'Who wrote the Declaration of Independence?',choices:['Benjamin Franklin','John Adams','Alexander Hamilton','Thomas Jefferson'],correct:3},
+    {text:'Which empire was ruled by Genghis Khan?',choices:['Ottoman Empire','Roman Empire','Mongol Empire','Persian Empire'],correct:2},
+    {text:'What ancient wonder was located in Alexandria?',choices:['Hanging Gardens','Colossus of Rhodes','The Lighthouse','Statue of Zeus'],correct:2},
+    {text:'Who was the first woman to win a Nobel Prize?',choices:['Rosalind Franklin','Marie Curie','Jane Goodall','Ada Lovelace'],correct:1},
+    {text:'The French Revolution began in which year?',choices:['1776','1789','1799','1804'],correct:1},
+    {text:'What was the name of the first artificial satellite launched into space?',choices:['Explorer 1','Vostok 1','Sputnik 1','Telstar 1'],correct:2},
+  ];
+  showImportPreview(questions);
+}
+function loadSampleMath() {
+  const questions=[
+    {text:'What is 15 × 8?',choices:['110','120','125','130'],correct:1},
+    {text:'What is the square root of 144?',choices:['10','11','12','13'],correct:2},
+    {text:'What is 25% of 200?',choices:['40','50','25','75'],correct:1},
+    {text:'Solve: 3x + 7 = 22. What is x?',choices:['3','4','5','6'],correct:2},
+    {text:'What is the value of π (pi) to two decimal places?',choices:['3.12','3.14','3.16','3.18'],correct:1},
+    {text:'What is the area of a circle with radius 5?',choices:['25π','10π','15π','20π'],correct:0},
+    {text:'What is 2 to the power of 10?',choices:['512','1024','2048','256'],correct:1},
+    {text:'What is the sum of angles in a triangle?',choices:['90°','120°','180°','360°'],correct:2},
+    {text:'What is the next prime number after 11?',choices:['12','13','14','15'],correct:1},
+    {text:'If a rectangle has length 8 and width 5, what is its perimeter?',choices:['26','40','13','20'],correct:0},
+  ];
+  showImportPreview(questions);
+}
+
+// ===================================================
+// QUIZ ENGINE
+// ===================================================
+function startQuiz() {
+  if(!state.questions.length){
+    alert('No questions loaded. Add questions first!');
+    showScreen('questions-screen');
+    return;
+  }
+  // Load settings
+  state.settings.qTime=parseInt(document.getElementById('setting-q-time').value)||10;
+  state.settings.aTime=parseInt(document.getElementById('setting-a-time').value)||15;
+  state.settings.points=parseInt(document.getElementById('setting-points').value)||100;
+  state.settings.voice=document.getElementById('setting-voice').value==='1';
+  state.settings.camera=document.getElementById('setting-camera').value==='1';
+  state.settings.mode=document.getElementById('setting-mode').value;
+
+  // Set up quiz
+  state.currentQuiz.active=true;
+  state.currentQuiz.score=0;
+  state.currentQuiz.qIndex=0;
+  state.currentQuiz.answeredThisRound=false;
+  state.currentQuiz.order=state.settings.mode==='random'
+    ? shuffle([...state.questions.keys()])
+    : [...state.questions.keys()];
+
+  showScreen('quiz-screen');
+  playQuestion();
+}
+
+function playQuestion() {
+  const cq=state.currentQuiz;
+  const qIdx=cq.order[cq.qIndex];
+  const q=state.questions[qIdx];
+  cq.answeredThisRound=false;
+  cq.phase='question';
+
+  document.getElementById('quiz-progress').textContent=`Question ${cq.qIndex+1} / ${cq.order.length}`;
+  document.getElementById('q-badge').textContent=`QUESTION ${cq.qIndex+1}`;
+  document.getElementById('q-text').textContent=q.text;
+  document.getElementById('quiz-score-val').textContent=cq.score;
+  document.getElementById('current-student-badge').textContent='';
+  document.getElementById('choices-grid').style.display='none';
+  document.getElementById('phase-msg').textContent='Read the question carefully...';
+
+  startTimer(state.settings.qTime, ()=>{
+    // Phase 2: scan for student
+    startScanPhase(q);
+  });
+}
+
+function startScanPhase(q) {
+  state.currentQuiz.phase='scanning';
+  document.getElementById('phase-msg').textContent='Scanning for student...';
+  openScanOverlay(()=>{
+    // After scan, show choices
+    showChoices(q);
+  });
+}
+
+function showChoices(q) {
+  state.currentQuiz.phase='answering';
+  const grid=document.getElementById('choices-grid');
+  grid.style.display='grid';
+  grid.innerHTML=q.choices.map((c,i)=>`
+    <div class="choice-card" onclick="handleAnswer(${i})">
+      <div class="choice-badge">${['A','B','C','D'][i]}</div>
+      <div class="choice-card-text">${c}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('phase-msg').textContent=`${state.currentQuiz.currentStudent||'Student'} — speak or click your answer!`;
+
+  if(state.settings.voice) startVoiceRecognition(q);
+
+  startTimer(state.settings.aTime, ()=>{
+    if(!state.currentQuiz.answeredThisRound) {
+      // Time expired
+      revealAnswer(q, -1);
+    }
+  });
+}
+
+function handleAnswer(choiceIdx) {
+  if(state.currentQuiz.answeredThisRound) return;
+  const qIdx=state.currentQuiz.order[state.currentQuiz.qIndex];
+  const q=state.questions[qIdx];
+  state.currentQuiz.answeredThisRound=true;
+  stopTimer();
+  stopVoice();
+
+  const cards=document.querySelectorAll('.choice-card');
+  cards.forEach(c=>c.classList.add('disabled'));
+
+  if(choiceIdx===q.correct) {
+    cards[choiceIdx].classList.add('correct');
+    const pts=state.settings.points;
+    state.currentQuiz.score+=pts;
+    const student=state.currentQuiz.currentStudent;
+    if(student) {
+      state.scores[student]=(state.scores[student]||0)+pts;
+      state.streaks[student]=(state.streaks[student]||0)+1;
+      state.participation[student]=(state.participation[student]||0)+1;
+    }
+    document.getElementById('quiz-score-val').textContent=state.currentQuiz.score;
+    showResult(true, pts, null, q);
+    playSoundCorrect();
+    launchConfetti();
+  } else {
+    cards[choiceIdx].classList.add('wrong');
+    cards[q.correct].classList.add('correct');
+    const student=state.currentQuiz.currentStudent;
+    if(student) {
+      state.streaks[student]=0;
+      state.participation[student]=(state.participation[student]||0)+1;
+    }
+    showResult(false, 0, q.choices[q.correct], q);
+    playSoundWrong();
+  }
+  updateStats();
+  state.currentQuiz.phase='result';
+}
+
+function revealAnswer(q, choiceIdx) {
+  const cards=document.querySelectorAll('.choice-card');
+  cards.forEach(c=>c.classList.add('disabled'));
+  if(choiceIdx>=0) cards[choiceIdx].classList.add('wrong');
+  cards[q.correct].classList.add('correct');
+  showResult(false, 0, q.choices[q.correct], q);
+}
+
+function showResult(correct, pts, correctAnswer, q) {
+  const overlay=document.getElementById('result-overlay');
+  overlay.className='';
+  overlay.classList.add('active');
+  overlay.classList.add(correct?'correct-bg':'wrong-bg');
+
+  document.getElementById('result-text').textContent=correct?'CORRECT!':'INCORRECT!';
+  document.getElementById('result-text').className='result-text '+(correct?'result-correct':'result-wrong');
+  document.getElementById('result-points').textContent=correct?`+${pts} PTS`:'';
+  document.getElementById('result-detail').textContent=correct?'':`Correct answer: ${correctAnswer}`;
+
+  setTimeout(()=>{
+    overlay.classList.remove('active');
+    stopConfetti();
+    advanceQuiz();
+  }, 3000);
+}
+
+function advanceQuiz() {
+  state.currentQuiz.qIndex++;
+  if(state.currentQuiz.qIndex>=state.currentQuiz.order.length) {
+    endQuiz();
+  } else {
+    playQuestion();
+  }
+}
+
+function endQuiz() {
+  stopTimer(); stopVoice();
+  state.currentQuiz.active=false;
+  state.currentQuiz.phase='idle';
+  state.currentQuiz.rounds=(state.currentQuiz.rounds||0)+1;
+  updateStats();
+  showScreen('leaderboard-screen');
+}
+
+function resetAll() {
+  if(!confirm('Reset all scores and data?')) return;
+  state.scores={}; state.streaks={}; state.participation={};
+  state.students.forEach(s=>{state.scores[s]=0;state.streaks[s]=0;state.participation[s]=0;});
+  state.currentQuiz.score=0;
+  updateStats();
+  renderLeaderboard();
+}
+
+// ===================================================
+// TIMER
+// ===================================================
+function startTimer(duration, onComplete) {
+  stopTimer();
+  let t=duration;
+  const ring=document.getElementById('timer-ring');
+  const num=document.getElementById('timer-num');
+  const circumference=283;
+  function updateTimer() {
+    num.textContent=t;
+    ring.style.strokeDashoffset=circumference*(1-t/duration);
+    if(t<=3) { ring.style.stroke='var(--neon-red)'; num.style.color='var(--neon-red)'; }
+    else { ring.style.stroke='var(--neon-cyan)'; num.style.color='var(--neon-cyan)'; }
+    if(t<=0){ stopTimer(); onComplete(); return; }
+    t--;
+  }
+  updateTimer();
+  state.currentQuiz.timer=setInterval(updateTimer,1000);
+}
+function stopTimer() {
+  if(state.currentQuiz.timer){ clearInterval(state.currentQuiz.timer); state.currentQuiz.timer=null; }
+  const ring=document.getElementById('timer-ring');
+  if(ring){ ring.style.stroke='var(--neon-cyan)'; document.getElementById('timer-num').style.color='var(--neon-cyan)'; }
+}
+
+// ===================================================
+// CAMERA SCAN OVERLAY
+// ===================================================
+let scanCallback=null;
+function openScanOverlay(cb) {
+  scanCallback=cb;
+  const overlay=document.getElementById('scan-overlay');
+  overlay.classList.add('active');
+  document.getElementById('selected-banner').classList.remove('show');
+  document.getElementById('scan-continue-btn').style.display='none';
+  document.getElementById('scan-title').textContent='🔍 SCANNING CLASSROOM...';
+  document.getElementById('scan-sub').textContent='Activating AI Target Selection';
+  document.getElementById('scan-status').textContent='INITIALIZING SCAN...';
+
+  // Reset video element before each scan attempt
+  const vid = document.getElementById('webcam');
+  vid.srcObject = null;
+  vid.style.display = 'none';
+  const oldErr = document.getElementById('cam-error');
+  if (oldErr) oldErr.style.display = 'none';
+
+  if(state.settings.camera) {
+    startWebcam();
+  }
+  startScanAnimation();
+}
+
+function startWebcam() {
+  const vid = document.getElementById('webcam');
+  const statusEl = document.getElementById('scan-status');
+
+  // Reuse the stream already granted at startup
+  if (state.permissions.cameraStream && state.permissions.cameraStream.active) {
+    vid.srcObject = state.permissions.cameraStream;
+    vid.style.display = 'block';
+    statusEl.textContent = 'CAMERA ACTIVE — SCANNING...';
+    return;
+  }
+
+  // Stream was stopped — re-request (e.g. second quiz round)
+  statusEl.textContent = 'REQUESTING CAMERA...';
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width:{ideal:1280}, height:{ideal:720} } })
+    .then(stream => {
+      state.permissions.cameraStream = stream;
+      state.stream = stream;
+      vid.srcObject = stream;
+      vid.style.display = 'block';
+      statusEl.textContent = 'CAMERA ACTIVE — SCANNING...';
+    })
+    .catch(() => {
+      vid.style.display = 'none';
+      statusEl.textContent = 'CAMERA UNAVAILABLE — SIMULATING SCAN';
+    });
+}
+
+function stopWebcam() {
+  // Just detach from video — keep global stream alive for reuse next scan
+  const vid = document.getElementById('webcam');
+  vid.pause();
+  vid.srcObject = null;
+  vid.style.display = 'none';
+}
+
+// Release camera fully only when page unloads
+window.addEventListener('beforeunload', () => {
+  if (state.permissions && state.permissions.cameraStream) {
+    state.permissions.cameraStream.getTracks().forEach(t => t.stop());
+  }
+});
+
+// ---- Face detection helpers ----
+// Tries native FaceDetector API first; falls back to skin-tone sampling on the video frame
+async function detectFaces(videoEl, canvasW, canvasH) {
+  // Scale factor: video coords → canvas coords
+  const vw = videoEl.videoWidth  || canvasW;
+  const vh = videoEl.videoHeight || canvasH;
+  const sx = canvasW / vw;
+  const sy = canvasH / vh;
+
+  // 1) Try native FaceDetector (Chrome on HTTPS / localhost)
+  if (typeof FaceDetector !== 'undefined') {
+    try {
+      const fd = new FaceDetector({ maxDetectedFaces: 10, fastMode: true });
+      const faces = await fd.detect(videoEl);
+      if (faces.length > 0) {
+        return faces.map(f => ({
+          x: f.boundingBox.x * sx,
+          y: f.boundingBox.y * sy,
+          w: f.boundingBox.width  * sx,
+          h: f.boundingBox.height * sy,
+        }));
+      }
+    } catch(e) {}
+  }
+
+  // 2) Fallback: sample video pixels on a tiny offscreen canvas and find skin-tone blobs
+  try {
+    const off = document.createElement('canvas');
+    const SAMPLE = 80; // low-res for speed
+    off.width = SAMPLE; off.height = Math.round(SAMPLE * vh / vw);
+    const octx = off.getContext('2d');
+    octx.drawImage(videoEl, 0, 0, off.width, off.height);
+    const imgData = octx.getImageData(0, 0, off.width, off.height);
+    const px = imgData.data;
+    const blobs = []; // collect skin-tone cells
+
+    const cellSize = 8;
+    for (let cy = 0; cy < off.height; cy += cellSize) {
+      for (let cx = 0; cx < off.width; cx += cellSize) {
+        let rSum=0, gSum=0, bSum=0, count=0;
+        for (let dy=0; dy<cellSize && cy+dy<off.height; dy++) {
+          for (let dx=0; dx<cellSize && cx+dx<off.width; dx++) {
+            const i = ((cy+dy)*off.width + (cx+dx)) * 4;
+            rSum += px[i]; gSum += px[i+1]; bSum += px[i+2]; count++;
+          }
+        }
+        const r=rSum/count, g=gSum/count, b=bSum/count;
+        // Skin tone: r>95, g>40, b>20, r>g, r>b, r-g>15, |r-g|>15 broadly
+        if (r>80 && g>40 && b>20 && r>g && r>b && (r-b)>20 && r<250) {
+          blobs.push({ cx: cx + cellSize/2, cy: cy + cellSize/2 });
+        }
+      }
+    }
+
+    if (blobs.length < 4) return []; // not enough skin pixels — give up
+
+    // Cluster blobs into faces using simple nearest-neighbour merge
+    const MERGE_DIST = off.width * 0.25;
+    const clusters = [];
+    for (const b of blobs) {
+      let merged = false;
+      for (const c of clusters) {
+        const dx = b.cx - c.cx, dy = b.cy - c.cy;
+        if (Math.sqrt(dx*dx+dy*dy) < MERGE_DIST) {
+          c.cx = (c.cx * c.n + b.cx) / (c.n + 1);
+          c.cy = (c.cy * c.n + b.cy) / (c.n + 1);
+          c.n++; merged = true; break;
+        }
+      }
+      if (!merged) clusters.push({ cx: b.cx, cy: b.cy, n: 1 });
+    }
+
+    // Scale back to canvas coords and build bounding boxes
+    const scX = canvasW / off.width, scY = canvasH / off.height;
+    const faceSize = canvasW * 0.22; // approx face width
+    return clusters
+      .filter(c => c.n >= 3)
+      .map(c => ({
+        x: c.cx * scX - faceSize * 0.5,
+        y: c.cy * scY - faceSize * 0.6, // face box sits above skin centroid
+        w: faceSize,
+        h: faceSize * 1.3,
+      }));
+  } catch(e) { return []; }
+}
+
+function startScanAnimation() {
+  const canvas = document.getElementById('scan-canvas');
+  const ctx    = canvas.getContext('2d');
+  const vid    = document.getElementById('webcam');
+
+  let scanY = 0, phase = 0, locked = false, lockTimer = 0;
+  let detectedFaces = [];   // [{x,y,w,h}] in canvas coords
+  let selectedFace  = null; // the chosen face box
+  let selectedName  = '';
+  let lastDetect    = -999; // frame of last face detection run
+  let roamTargets   = [];   // fallback roaming boxes when no camera
+
+  const statuses = ['SCANNING SUBJECTS...','ANALYZING FACES...','COMPUTING RANDOM SEED...','SELECTING STUDENT...','TARGET ACQUIRED!'];
+  let statusIdx = 0;
+  const statusInterval = setInterval(() => {
+    if (statusIdx < statuses.length - 1) document.getElementById('scan-status').textContent = statuses[statusIdx++];
+  }, 700);
+
+  function pickRandom() {
+    const names = state.students.length ? state.students : ['Student A','Student B','Student C'];
+    return names[Math.floor(Math.random() * names.length)];
+  }
+
+  // Build roaming sim-targets for no-camera mode
+  function buildRoamTargets(w, h) {
+    const n = 3 + Math.floor(Math.random() * 3);
+    roamTargets = Array.from({length: n}, (_, i) => ({
+      ox: Math.random() * (w - 120) + 40,
+      oy: Math.random() * (h - 140) + 40,
+      ow: 80 + Math.random() * 50,
+      oh: 100 + Math.random() * 50,
+      sp: 0.4 + Math.random() * 0.6,
+      ph: Math.random() * Math.PI * 2,
+    }));
+  }
+
+  async function loop() {
+    if (!document.getElementById('scan-overlay').classList.contains('active')) return;
+
+    canvas.width  = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    phase++;
+
+    // --- Grid overlay ---
+    ctx.strokeStyle = 'rgba(0,245,255,0.07)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width;  x += 28) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke(); }
+    for (let y = 0; y < canvas.height; y += 28) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y);   ctx.stroke(); }
+
+    // --- Scan sweep line ---
+    scanY = (scanY + 4) % canvas.height;
+    const sweepGrad = ctx.createLinearGradient(0, scanY - 24, 0, scanY + 24);
+    sweepGrad.addColorStop(0,   'transparent');
+    sweepGrad.addColorStop(0.5, 'rgba(0,245,255,0.55)');
+    sweepGrad.addColorStop(1,   'transparent');
+    ctx.fillStyle = sweepGrad;
+    ctx.fillRect(0, scanY - 24, canvas.width, 48);
+
+    if (!locked) {
+      // --- Run face detection every 15 frames ---
+      if (phase - lastDetect > 15 && vid.readyState >= 2 && vid.style.display !== 'none') {
+        lastDetect = phase;
+        detectFaces(vid, canvas.width, canvas.height).then(faces => {
+          detectedFaces = faces;
+        });
+      }
+
+      if (detectedFaces.length > 0) {
+        // Draw cyan scanning brackets on each detected face
+        detectedFaces.forEach((f, i) => {
+          const pulse = 0.5 + 0.5 * Math.sin(phase * 0.15 + i);
+          const alpha = 0.5 + 0.4 * pulse;
+          drawFaceBracket(ctx, f.x, f.y, f.w, f.h, `rgba(0,245,255,${alpha})`, false, 0);
+        });
+      } else {
+        // No camera or no faces — animate roaming targets
+        if (roamTargets.length === 0) buildRoamTargets(canvas.width, canvas.height);
+        roamTargets.forEach((t, i) => {
+          t.ph += 0.025 * t.sp;
+          const tx = t.ox + Math.sin(t.ph + i) * 35;
+          const ty = t.oy + Math.cos(t.ph * 0.7 + i) * 25;
+          const alpha = 0.35 + 0.3 * Math.sin(phase * 0.12 + i);
+          drawFaceBracket(ctx, tx, ty, t.ow, t.oh, `rgba(0,245,255,${alpha})`, false, 0);
+        });
+      }
+
+      // Lock on after enough frames
+      if (phase >= 90) {
+        locked = true;
+        selectedName = pickRandom();
+        clearInterval(statusInterval);
+        document.getElementById('scan-status').textContent = 'TARGET ACQUIRED!';
+        document.getElementById('scan-title').textContent  = '✅ STUDENT SELECTED!';
+
+        // Pick a face box to lock onto
+        if (detectedFaces.length > 0) {
+          selectedFace = detectedFaces[Math.floor(Math.random() * detectedFaces.length)];
+        } else if (roamTargets.length > 0) {
+          const t = roamTargets[Math.floor(Math.random() * roamTargets.length)];
+          selectedFace = { x: t.ox, y: t.oy, w: t.ow, h: t.oh };
+        } else {
+          const pw = canvas.width * 0.22, ph = pw * 1.3;
+          selectedFace = { x: canvas.width/2 - pw/2, y: canvas.height/2 - ph/2, w: pw, h: ph };
+        }
+      }
+    }
+
+    if (locked && selectedFace) {
+      lockTimer++;
+      const pulse = Math.sin(lockTimer * 0.15);
+      const glow  = 0.7 + 0.3 * pulse;
+
+      // Keep re-detecting to follow the face if possible
+      if (lockTimer % 12 === 0 && vid.readyState >= 2 && vid.style.display !== 'none') {
+        detectFaces(vid, canvas.width, canvas.height).then(faces => {
+          if (faces.length > 0) {
+            // Snap to nearest face
+            let best = faces[0], bestD = Infinity;
+            const cx = selectedFace.x + selectedFace.w/2, cy = selectedFace.y + selectedFace.h/2;
+            faces.forEach(f => {
+              const d = Math.hypot(f.x+f.w/2 - cx, f.y+f.h/2 - cy);
+              if (d < bestD) { bestD = d; best = f; }
+            });
+            // Smooth follow
+            selectedFace.x += (best.x - selectedFace.x) * 0.3;
+            selectedFace.y += (best.y - selectedFace.y) * 0.3;
+            selectedFace.w += (best.w - selectedFace.w) * 0.3;
+            selectedFace.h += (best.h - selectedFace.h) * 0.3;
+          }
+        });
+      }
+
+      // Draw other faces dimmed
+      detectedFaces.forEach(f => {
+        if (f !== selectedFace) drawFaceBracket(ctx, f.x, f.y, f.w, f.h, 'rgba(0,245,255,0.2)', false, 0);
+      });
+
+      // Draw the selected face with green lock-on
+      drawFaceBracket(ctx, selectedFace.x, selectedFace.y, selectedFace.w, selectedFace.h,
+        `rgba(0,255,136,${glow})`, true, lockTimer);
+
+      // Name label above box
+      if (lockTimer > 15) {
+        const lx = selectedFace.x + selectedFace.w / 2;
+        const ly = selectedFace.y - 14;
+        ctx.save();
+        ctx.font = 'bold 13px "Orbitron", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = `rgba(0,255,136,${Math.min(1,(lockTimer-15)/20)})`;
+        ctx.shadowColor = '#00ff88';
+        ctx.shadowBlur = 10;
+        ctx.fillText(selectedName, lx, ly);
+        ctx.restore();
+      }
+
+      // Radial pulse rings
+      for (let r = 0; r < 3; r++) {
+        const radius = (selectedFace.w * 0.7) + (r * 18) + pulse * 10;
+        ctx.beginPath();
+        ctx.arc(selectedFace.x + selectedFace.w/2, selectedFace.y + selectedFace.h/2, radius, 0, Math.PI*2);
+        ctx.strokeStyle = `rgba(0,255,136,${0.15 - r*0.04})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      if (lockTimer > 55) {
+        document.getElementById('selected-name').textContent = selectedName;
+        document.getElementById('selected-banner').classList.add('show');
+        state.currentQuiz.currentStudent = selectedName;
+        document.getElementById('current-student-badge').textContent = '▶ ' + selectedName;
+        document.getElementById('scan-continue-btn').style.display = 'inline-block';
+        return; // stop loop — keep camera live for visual
+      }
+    }
+
+    state.scanInterval = requestAnimationFrame(loop);
+  }
+
+  state.scanInterval = requestAnimationFrame(loop);
+}
+
+// Draw corner-bracket face box (works for both scanning and locked states)
+function drawFaceBracket(ctx, x, y, w, h, color, isLocked, frame) {
+  const b = Math.min(w, h) * 0.22; // bracket arm length
+  ctx.strokeStyle = color;
+  ctx.lineWidth   = isLocked ? 2.5 : 1.5;
+
+  ctx.beginPath();
+  // Top-left
+  ctx.moveTo(x, y + b); ctx.lineTo(x, y); ctx.lineTo(x + b, y);
+  // Top-right
+  ctx.moveTo(x + w - b, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + b);
+  // Bottom-right
+  ctx.moveTo(x + w, y + h - b); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - b, y + h);
+  // Bottom-left
+  ctx.moveTo(x + b, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - b);
+  ctx.stroke();
+
+  // Center crosshair dot
+  const cx = x + w/2, cy = y + h/2;
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(cx, cy, isLocked ? 4 : 2.5, 0, Math.PI*2); ctx.fill();
+  // Crosshair lines
+  ctx.strokeStyle = color; ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, cy); ctx.lineTo(cx + 12, cy);
+  ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy + 12);
+  ctx.stroke();
+
+  if (isLocked) {
+    // Inner fill glow
+    ctx.fillStyle = `rgba(0,255,136,${0.04 + 0.03*Math.sin(frame*0.2)})`;
+    ctx.fillRect(x, y, w, h);
+    // Solid border outline
+    ctx.strokeStyle = `rgba(0,255,136,${0.25 + 0.1*Math.sin(frame*0.15)})`;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, w, h);
+  }
+}
+
+// drawFaceBracket replaces the old drawTarget — defined above in startScanAnimation block
+
+function closeScanOverlay() {
+  document.getElementById('scan-overlay').classList.remove('active');
+  cancelAnimationFrame(state.scanInterval);
+  stopWebcam();
+  if(scanCallback){ const cb=scanCallback; scanCallback=null; cb(); }
+}
+
+// ===================================================
+// VOICE RECOGNITION
+// ===================================================
+let recognitionActive=false;
+function startVoiceRecognition(q) {
+  if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)) return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const recognition=new SR();
+  state.recognition=recognition;
+  recognition.continuous=true;
+  recognition.interimResults=true;
+  recognition.lang='en-US';
+
+  document.getElementById('voice-overlay').classList.add('active');
+  recognitionActive=true;
+
+  recognition.onresult=event=>{
+    let transcript='';
+    for(let i=event.resultIndex;i<event.results.length;i++){
+      transcript+=event.results[i][0].transcript;
+    }
+    document.getElementById('voice-heard').textContent=`"${transcript}"`;
+
+    const t=transcript.toLowerCase().trim();
+    let choice=-1;
+    if(/\ba\b|choice a|answer a/.test(t)) choice=0;
+    else if(/\bb\b|choice b|answer b/.test(t)) choice=1;
+    else if(/\bc\b|choice c|answer c/.test(t)) choice=2;
+    else if(/\bd\b|choice d|answer d/.test(t)) choice=3;
+    else {
+      q.choices.forEach((c,i)=>{
+        if(t.includes(c.toLowerCase())) choice=i;
+      });
+    }
+    if(choice>=0 && !state.currentQuiz.answeredThisRound) {
+      stopVoice();
+      handleAnswer(choice);
+    }
+  };
+
+  recognition.onerror=()=>stopVoice();
+  recognition.onend=()=>{ if(recognitionActive) recognition.start(); };
+  recognition.start();
+}
+
+function stopVoice() {
+  recognitionActive=false;
+  if(state.recognition){ state.recognition.stop(); state.recognition=null; }
+  document.getElementById('voice-overlay').classList.remove('active');
+  document.getElementById('voice-heard').textContent='Listening...';
+}
+
+function toggleVoice() {
+  if(recognitionActive) stopVoice();
+}
+
+// ===================================================
+// CONFETTI
+// ===================================================
+let confettiRunning=false, confettiFrame=null;
+function launchConfetti() {
+  const canvas=document.getElementById('confetti-canvas');
+  canvas.width=window.innerWidth; canvas.height=window.innerHeight;
+  const ctx=canvas.getContext('2d');
+  const colors=['#00f5ff','#00ff88','#ffee00','#a000ff','#ff6600','#0080ff'];
+  const pieces=[];
+  for(let i=0;i<120;i++){
+    pieces.push({
+      x:Math.random()*canvas.width,
+      y:-10-Math.random()*200,
+      w:8+Math.random()*8,
+      h:4+Math.random()*4,
+      r:Math.random()*Math.PI*2,
+      dr:0.05+Math.random()*0.2,
+      dx:-2+Math.random()*4,
+      dy:2+Math.random()*5,
+      color:colors[Math.floor(Math.random()*colors.length)],
+    });
+  }
+  confettiRunning=true;
+  function draw(){
+    if(!confettiRunning){ctx.clearRect(0,0,canvas.width,canvas.height);return;}
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p=>{
+      p.y+=p.dy; p.x+=p.dx; p.r+=p.dr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
+      ctx.fillStyle=p.color;
+      ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      ctx.restore();
+    });
+    confettiFrame=requestAnimationFrame(draw);
+  }
+  draw();
+}
+function stopConfetti(){
+  confettiRunning=false;
+  if(confettiFrame) cancelAnimationFrame(confettiFrame);
+  const canvas=document.getElementById('confetti-canvas');
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+}
+
+// ===================================================
+// SOUND EFFECTS (Web Audio)
+// ===================================================
+function playTone(freq,type,duration,vol){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type=type; osc.frequency.value=freq;
+    gain.gain.setValueAtTime(vol||0.3,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+duration);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime+duration);
+  }catch(e){}
+}
+function playSoundCorrect(){
+  playTone(523,'sine',0.15,0.3);
+  setTimeout(()=>playTone(659,'sine',0.15,0.3),150);
+  setTimeout(()=>playTone(784,'sine',0.3,0.3),300);
+}
+function playSoundWrong(){
+  playTone(200,'sawtooth',0.1,0.2);
+  setTimeout(()=>playTone(150,'sawtooth',0.3,0.2),100);
+}
+
+// ===================================================
+// LEADERBOARD
+// ===================================================
+function renderLeaderboard() {
+  const list=document.getElementById('leaderboard-list');
+  const entries=state.students
+    .map(s=>({name:s,score:state.scores[s]||0,streak:state.streaks[s]||0,participation:state.participation[s]||0}))
+    .sort((a,b)=>b.score-a.score);
+
+  if(!entries.length){
+    list.innerHTML='<div class="empty-state">No scores yet. Play a quiz to see results!</div>';
+    return;
+  }
+  list.innerHTML=entries.map((e,i)=>{
+    const rankClass=i===0?'lb-rank-1':i===1?'lb-rank-2':i===2?'lb-rank-3':'';
+    const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':`#${i+1}`;
+    return `
+      <div class="leaderboard-item">
+        <div class="lb-rank ${rankClass}">${medal}</div>
+        <div class="lb-name">${e.name}</div>
+        <div style="text-align:right;">
+          <div class="lb-score">${e.score}</div>
+          <div class="lb-streak" style="font-size:0.75rem;">🔥 ${e.streak} streak • ${e.participation} rounds</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function clearScores() {
+  if(!confirm('Clear all scores?')) return;
+  state.students.forEach(s=>{state.scores[s]=0;state.streaks[s]=0;state.participation[s]=0;});
+  renderLeaderboard();
+}
+
+// ===================================================
+// STATS
+// ===================================================
+function updateStats() {
+  document.getElementById('stat-questions').textContent=state.questions.length;
+  document.getElementById('stat-students').textContent=state.students.length;
+  const totalCorrect=Object.values(state.participation).reduce((a,b)=>a+b,0);
+  document.getElementById('stat-correct').textContent=totalCorrect;
+  document.getElementById('stat-rounds').textContent=state.currentQuiz.rounds||0;
+}
+
+// ===================================================
+// UTILITIES
+// ===================================================
+function shuffle(arr) {
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+// ===================================================
+// KEYBOARD SHORTCUTS
+// ===================================================
+document.addEventListener('keydown',e=>{
+  if(e.code==='Escape'){
+    document.querySelectorAll('.modal-overlay.active').forEach(m=>m.classList.remove('active'));
+    if(document.getElementById('scan-overlay').classList.contains('active')) closeScanOverlay();
+    if(document.fullscreenElement) document.exitFullscreen();
+  }
+  if(e.code==='Space' && state.currentQuiz.phase==='result'){
+    e.preventDefault();
+    document.getElementById('result-overlay').classList.remove('active');
+    advanceQuiz();
+  }
+  if(e.code==='KeyR' && state.currentQuiz.phase==='answering'){
+    // Rescan
+    startScanPhase(state.questions[state.currentQuiz.order[state.currentQuiz.qIndex]]);
+  }
+  if(e.code==='KeyF') {
+    if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+    else document.exitFullscreen();
+  }
+});
+
+// ===================================================
+// PERMISSION STATE — granted once, reused app-wide
+// ===================================================
+state.permissions = { camera: null, mic: null, cameraStream: null };
+
+// ===================================================
+// STARTUP PERMISSION REQUEST
+// ===================================================
+function showPermissionScreen() {
+  document.getElementById('permission-screen').style.display = 'flex';
+}
+
+function requestPermissions() {
+  const btn = document.getElementById('perm-allow-btn');
+  const status = document.getElementById('perm-status');
+  btn.disabled = true;
+  status.textContent = 'Requesting access...';
+
+  const camPromise = navigator.mediaDevices
+    ? navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width:{ideal:1280}, height:{ideal:720} } })
+    : Promise.reject(new Error('No API'));
+
+  const micPromise = navigator.mediaDevices
+    ? navigator.mediaDevices.getUserMedia({ audio: true })
+    : Promise.reject(new Error('No API'));
+
+  Promise.allSettled([camPromise, micPromise]).then(([camResult, micResult]) => {
+    if (camResult.status === 'fulfilled') {
+      state.permissions.camera = true;
+      state.permissions.cameraStream = camResult.value;
+      document.getElementById('perm-cam-icon').textContent = '✅';
+      document.getElementById('perm-cam-label').textContent = 'Camera — Granted';
+    } else {
+      state.permissions.camera = false;
+      document.getElementById('perm-cam-icon').textContent = '❌';
+      document.getElementById('perm-cam-label').textContent = 'Camera — Denied (simulation mode)';
+    }
+
+    if (micResult.status === 'fulfilled') {
+      state.permissions.mic = true;
+      // Stop mic tracks — we'll re-request per-session via SpeechRecognition
+      micResult.value.getTracks().forEach(t => t.stop());
+      document.getElementById('perm-mic-icon').textContent = '✅';
+      document.getElementById('perm-mic-label').textContent = 'Microphone — Granted';
+    } else {
+      state.permissions.mic = false;
+      document.getElementById('perm-mic-icon').textContent = '❌';
+      document.getElementById('perm-mic-label').textContent = 'Microphone — Denied (click-only mode)';
+    }
+
+    status.textContent = 'Permissions resolved. Launching app...';
+    setTimeout(launchApp, 900);
+  });
+}
+
+function denyPermissions() {
+  state.permissions.camera = false;
+  state.permissions.mic = false;
+  document.getElementById('perm-cam-icon').textContent = '❌';
+  document.getElementById('perm-cam-label').textContent = 'Camera — Denied';
+  document.getElementById('perm-mic-icon').textContent = '❌';
+  document.getElementById('perm-mic-label').textContent = 'Microphone — Denied';
+  document.getElementById('perm-status').textContent = 'Running in simulation mode.';
+  setTimeout(launchApp, 800);
+}
+
+function launchApp() {
+  document.getElementById('permission-screen').style.display = 'none';
+  // Apply permission choices to settings
+  state.settings.camera = state.permissions.camera === true;
+  state.settings.voice  = state.permissions.mic === true;
+  document.getElementById('setting-camera').value = state.settings.camera ? '1' : '0';
+  document.getElementById('setting-voice').value  = state.settings.voice  ? '1' : '0';
+  initApp();
+}
+
+function initApp() {
+  updateStats();
+  renderStudentTags();
+  if (!state.students.length) {
+    'Alice,Bob,Charlie,Diana,Evan,Fiona'.split(',').forEach(n => {
+      state.students.push(n);
+      state.scores[n] = 0; state.streaks[n] = 0; state.participation[n] = 0;
+    });
+    renderStudentTags();
+    updateStats();
+  }
+}
+
+// Show permission screen on load
+showPermissionScreen();
+</script>
+</body>
+</html>
